@@ -1,0 +1,96 @@
+{
+  "skill": "extract",
+  "suite": "fixture-v1",
+  "environment": "local-v1",
+  "strategy": "two-editors",
+  "cases": [
+    "format",
+    "units",
+    "held"
+  ],
+  "holdout": [
+    "held"
+  ],
+  "runs": [
+    {
+      "role": "base",
+      "revision": "base-v1",
+      "environment": "local-v1",
+      "suite": "fixture-v1",
+      "exit_code": 0,
+      "timed_out": false,
+      "results": [
+        [
+          "P",
+          "F",
+          "F"
+        ],
+        [
+          "P",
+          "F",
+          "F"
+        ]
+      ]
+    },
+    {
+      "role": "general",
+      "revision": "general-v1",
+      "environment": "local-v1",
+      "suite": "fixture-v1",
+      "exit_code": 0,
+      "timed_out": false,
+      "results": [
+        [
+          "P",
+          "P",
+          "F"
+        ],
+        [
+          "P",
+          "P",
+          "F"
+        ]
+      ]
+    },
+    {
+      "role": "domain",
+      "revision": "domain-v1",
+      "environment": "local-v1",
+      "suite": "fixture-v1",
+      "exit_code": 0,
+      "timed_out": false,
+      "results": [
+        [
+          "P",
+          "F",
+          "P"
+        ],
+        [
+          "P",
+          "F",
+          "P"
+        ]
+      ]
+    },
+    {
+      "role": "composed",
+      "revision": "composed-v1",
+      "environment": "local-v1",
+      "suite": "fixture-v1",
+      "exit_code": 0,
+      "timed_out": false,
+      "results": [
+        [
+          "P",
+          "P",
+          "P"
+        ],
+        [
+          "P",
+          "P",
+          "P"
+        ]
+      ]
+    }
+  ]
+}

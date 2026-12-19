@@ -1,0 +1,8 @@
+name: hermes-evolution
+manifest_version: 2
+version: "1.0.0"
+license: MIT
+homepage: https://github.com/nanan00/hermes-evolution
+description: Compare paired skill trials for dropped gains and regressions before human review.
+provides_tools:
+  - evolution_compare
