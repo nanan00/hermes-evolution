@@ -42,7 +42,46 @@ def identifiers(values):
     return ids
 
 
-def compare(data):
+def check_evidence(data, evidence):
+    """Reconcile an external grader's observations with a validated matrix."""
+    fields = {"skill", "suite", "environment", "cases", "holdout"}
+    require(
+        isinstance(evidence, dict) and set(evidence) == fields | {"observations"},
+        "Expected skill, suite, environment, cases, holdout, observations in evidence",
+    )
+    for key in fields - {"holdout"}:
+        require(evidence[key] == data[key], f"Evidence mismatch: {key}")
+    require(identifiers(evidence["holdout"]) == set(data["holdout"]), "Evidence mismatch: holdout")
+    observations = evidence["observations"]
+    require(isinstance(observations, dict), "Expected observations keyed by ID")
+    grades = {}
+    for observation, record in observations.items():
+        label(observation)
+        require(
+            isinstance(record, list) and len(record) == 4, f"Invalid observation: {observation}"
+        )
+        revision, repeat, case, mark = record
+        require(type(repeat) is int and repeat > 0, f"Invalid repeat: {observation}")
+        key = (label(revision), repeat, label(case))
+        require(mark in ("P", "F"), f"Unsettled grade: {observation}")
+        require(key not in grades, f"Duplicate coverage: {observation}")
+        grades[key] = mark
+    for run in data["runs"]:
+        for repeat, row in enumerate(run["results"], 1):
+            for case, mark in zip(data["cases"], row):
+                key = (run["revision"], repeat, case)
+                where = f"{key[0]} repeat {repeat} case {case}"
+                require(key in grades, f"Missing evidence: {where}")
+                require(grades.pop(key) == mark, f"Conflicting evidence: {where}")
+    if grades:
+        raise ValueError(f"Unexpected evidence: {next(iter(grades))}")
+    return len(observations)
+
+
+_UNSET = object()
+
+
+def compare(data, evidence=_UNSET):
     fields = ("skill", "suite", "environment", "strategy")
     require(
         isinstance(data, dict) and set(data) == {*fields, "cases", "holdout", "runs"},
@@ -90,6 +129,9 @@ def compare(data):
         rows[role] = trials
     require(len({len(v) for v in rows.values()}) == 1, "Unequal repeat counts")
 
+    if evidence is not _UNSET:
+        result["observations_checked"] = check_evidence(data, evidence)
+
     arms = {}
     stable_gains = {}
     for role in ROLES[1:]:
@@ -113,6 +155,8 @@ def compare(data):
     elif combined & held and not any(a["unstable"] for a in arms.values()):
         decision = "review"
     canonical = dict(data, runs=sorted(runs, key=lambda r: r["role"]), holdout=sorted(held))
+    if evidence is not _UNSET:
+        canonical["evidence"] = dict(evidence, holdout=sorted(held))
     digest = hashlib.sha256(json.dumps(canonical, sort_keys=True).encode()).hexdigest()
     return dict(
         result,
@@ -182,6 +226,8 @@ def history(path, skill):
         for (payload,) in db.execute("SELECT report FROM comparisons WHERE skill=?", (skill,)):
             report = json.loads(payload)
             keys = ("strategy", "environment", "suite", "repeats")
+            if "observations_checked" in report:
+                keys += ("observations_checked",)
             if "reference_id" in report:
                 keys += ("reference_id",)
             group = tuple(report[k] for k in keys)
@@ -199,15 +245,24 @@ def main():
     mode.add_argument("--compare", type=Path)
     mode.add_argument("--history", metavar="SKILL")
     parser.add_argument("--db", type=Path, help="Optional local report database")
-    parser.add_argument("--expected", type=Path, help="Exact answer map for raw output matrices")
+    grading = parser.add_mutually_exclusive_group()
+    grading.add_argument("--expected", type=Path, help="Exact answer map for raw output matrices")
+    grading.add_argument(
+        "--evidence", type=Path, help="External observations for pregraded results"
+    )
     args = parser.parse_args()
     try:
         if args.history is not None:
-            require(args.db and not args.expected, "--history requires --db only")
+            require(
+                args.db and not args.expected and not args.evidence, "--history requires --db only"
+            )
             output = history(args.db, label(args.history))
         else:
             data = load(args.compare)
-            output = grade(data, load(args.expected)) if args.expected else compare(data)
+            if args.expected:
+                output = grade(data, load(args.expected))
+            else:
+                output = compare(data, load(args.evidence) if args.evidence else _UNSET)
             if args.db:
                 record(args.db, output)
         print(json.dumps(output, indent=2))

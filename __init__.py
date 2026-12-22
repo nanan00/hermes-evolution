@@ -22,7 +22,15 @@ SCHEMA = {
                     "runs (one per role: role, revision, suite, environment, exit_code, timed_out, "
                     "results: 2-64 paired arrays of P/F strings in case order)."
                 ),
-            }
+            },
+            "evidence": {
+                "type": "string",
+                "description": (
+                    "Optional independent grader JSON text: skill, suite, environment, cases, "
+                    "holdout, observations mapping unique IDs to [revision, 1-based repeat, "
+                    "case, P or F]. Supply unchanged; never infer records from the experiment."
+                ),
+            },
         },
         "required": ["experiment"],
         "additionalProperties": False,
@@ -32,7 +40,10 @@ SCHEMA = {
 
 def handle(args, **kwargs):
     try:
-        return json.dumps(compare(parse(args.get("experiment"))))
+        data = parse(args.get("experiment"))
+        if "evidence" in args:
+            return json.dumps(compare(data, parse(args["evidence"])))
+        return json.dumps(compare(data))
     except (ValueError, RecursionError) as exc:
         return json.dumps({"decision": "invalid", "error": str(exc)})
 

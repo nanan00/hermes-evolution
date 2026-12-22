@@ -14,6 +14,64 @@ class Comparison(unittest.TestCase):
     def report(self):
         return ev.compare(self.data)
 
+    def test_requirement_coverage(self):
+        evidence = ev.load(Path(__file__).with_name("evidence.json"))
+        checked = ev.compare(self.data, evidence)
+        self.assertEqual(checked["decision"], "review")
+        self.assertEqual(checked["observations_checked"], 24)
+        del evidence["observations"]["obs-3-2-held"]
+        with self.assertRaisesRegex(ValueError, "composed-v1.*2.*held"):
+            ev.compare(self.data, evidence)
+
+    def test_ineligible_observations(self):
+        evidence = ev.load(Path(__file__).with_name("evidence.json"))
+        observations = evidence["observations"]
+        for record in [
+            ["base-v1", 1, "units", "P"],  # contradicts a reported failure
+            ["base-v1", True, "units", "F"],
+            ["base-v1", 1, "units", "pending"],
+            ["other", 1, "units", "F"],
+            ["base-v1", 2, "units", "F"],  # duplicates another repeat
+            ["base-v1", 1, "held", "F"],
+            [],
+        ]:
+            with self.subTest(record=record), self.assertRaises(ValueError):
+                ev.compare(
+                    self.data,
+                    dict(evidence, observations={**observations, "obs-0-1-units": record}),
+                )
+        with self.assertRaisesRegex(ValueError, "Unexpected evidence"):
+            ev.compare(
+                self.data,
+                dict(evidence, observations={**observations, "extra": ["x", 1, "units", "P"]}),
+            )
+        for field, bad in [("suite", "old"), ("holdout", ["units"]), ("cases", ["held"])]:
+            with self.subTest(field=field), self.assertRaises(ValueError):
+                ev.compare(self.data, {**evidence, field: bad})
+
+    def test_evidence_history_is_separate(self):
+        evidence = ev.load(Path(__file__).with_name("evidence.json"))
+        first = ev.compare(self.data, evidence)
+        records = evidence["observations"]
+        records["private-id"] = records.pop("obs-0-1-units")
+        second = ev.compare(self.data, evidence)
+        self.assertNotEqual(first["evidence_id"], second["evidence_id"])
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "local.db"
+            for report in (first, second, second, self.report()):
+                ev.record(path, report)
+            groups = ev.history(path, "extract")
+            self.assertEqual(sorted(g["counts"]["review"] for g in groups), [1, 2])
+            self.assertNotIn("private-id", json.dumps(groups))
+
+    def test_corrected_evidence_does_not_override_regression(self):
+        evidence = ev.load(Path(__file__).with_name("evidence.json"))
+        self.final["results"][0][0] = "F"
+        with self.assertRaisesRegex(ValueError, "Conflicting evidence"):
+            ev.compare(self.data, evidence)
+        evidence["observations"]["obs-3-1-format"][3] = "F"
+        self.assertEqual(ev.compare(self.data, evidence)["decision"], "block")
+
     def test_complementary(self):
         self.data["runs"].reverse()
         result = self.report()
@@ -118,6 +176,10 @@ class Comparison(unittest.TestCase):
                 json.loads(handle({"experiment": json.dumps(self.data)})), self.report()
             )
             self.assertEqual(json.loads(handle({}))["decision"], "invalid")
+            args = {"experiment": json.dumps(self.data), "evidence": "null"}
+            self.assertEqual(json.loads(handle(args))["decision"], "invalid")
+            args["evidence"] = Path(__file__).with_name("evidence.json").read_text()
+            self.assertEqual(json.loads(handle(args))["observations_checked"], 24)
 
     def test_duplicate_json(self):
         with self.assertRaises(ValueError):

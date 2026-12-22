@@ -1,0 +1,159 @@
+{
+  "skill": "extract",
+  "suite": "fixture-v1",
+  "environment": "local-v1",
+  "cases": [
+    "format",
+    "units",
+    "held"
+  ],
+  "holdout": [
+    "held"
+  ],
+  "observations": {
+    "obs-0-1-format": [
+      "base-v1",
+      1,
+      "format",
+      "P"
+    ],
+    "obs-0-1-units": [
+      "base-v1",
+      1,
+      "units",
+      "F"
+    ],
+    "obs-0-1-held": [
+      "base-v1",
+      1,
+      "held",
+      "F"
+    ],
+    "obs-0-2-format": [
+      "base-v1",
+      2,
+      "format",
+      "P"
+    ],
+    "obs-0-2-units": [
+      "base-v1",
+      2,
+      "units",
+      "F"
+    ],
+    "obs-0-2-held": [
+      "base-v1",
+      2,
+      "held",
+      "F"
+    ],
+    "obs-1-1-format": [
+      "general-v1",
+      1,
+      "format",
+      "P"
+    ],
+    "obs-1-1-units": [
+      "general-v1",
+      1,
+      "units",
+      "P"
+    ],
+    "obs-1-1-held": [
+      "general-v1",
+      1,
+      "held",
+      "F"
+    ],
+    "obs-1-2-format": [
+      "general-v1",
+      2,
+      "format",
+      "P"
+    ],
+    "obs-1-2-units": [
+      "general-v1",
+      2,
+      "units",
+      "P"
+    ],
+    "obs-1-2-held": [
+      "general-v1",
+      2,
+      "held",
+      "F"
+    ],
+    "obs-2-1-format": [
+      "domain-v1",
+      1,
+      "format",
+      "P"
+    ],
+    "obs-2-1-units": [
+      "domain-v1",
+      1,
+      "units",
+      "F"
+    ],
+    "obs-2-1-held": [
+      "domain-v1",
+      1,
+      "held",
+      "P"
+    ],
+    "obs-2-2-format": [
+      "domain-v1",
+      2,
+      "format",
+      "P"
+    ],
+    "obs-2-2-units": [
+      "domain-v1",
+      2,
+      "units",
+      "F"
+    ],
+    "obs-2-2-held": [
+      "domain-v1",
+      2,
+      "held",
+      "P"
+    ],
+    "obs-3-1-format": [
+      "composed-v1",
+      1,
+      "format",
+      "P"
+    ],
+    "obs-3-1-units": [
+      "composed-v1",
+      1,
+      "units",
+      "P"
+    ],
+    "obs-3-1-held": [
+      "composed-v1",
+      1,
+      "held",
+      "P"
+    ],
+    "obs-3-2-format": [
+      "composed-v1",
+      2,
+      "format",
+      "P"
+    ],
+    "obs-3-2-units": [
+      "composed-v1",
+      2,
+      "units",
+      "P"
+    ],
+    "obs-3-2-held": [
+      "composed-v1",
+      2,
+      "held",
+      "P"
+    ]
+  }
+}
