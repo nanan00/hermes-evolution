@@ -62,48 +62,67 @@ observation mapping, store only its count and the combined fingerprint alongside
 usual summary, and group separately in history. This opt-in check does not intercept
 Hermes turns. Inspired by [NOCA's assessment design](https://github.com/NVIDIA/NOCA/blob/1bcba6019da8d70424b801c494d4e33d4993fc68/agent/docs/architecture.md#L158-L175).
 
-## Live acceptance (experimental, v1.2)
+## Live acceptance (v1.2, opt-in)
 
-Separate from skill comparisons. Two observer hooks (`on_tool_start`, `post_tool_call`)
-receive tool inputs and results in process. With no live database they only check for
-its existence. They do not call models, run commands, change responses, block turns,
-or turn unverified observations into learning data. Use a dedicated test profile.
-
-From this checkout with the same Hermes Python environment and profile as the enabled
-plugin, choose a fresh conversation. Use its compression-stable `conversation_id`
-(the initial session ID for a normal CLI conversation, not a later rotated ID).
-Run the following **outside** the tracked conversation:
+Six in-process hooks can receive live tool inputs, results and responses. With no
+checklist they only check for its existence. No telemetry or automatic skill edits.
+Use a dedicated profile. From this checkout **outside** the tracked conversation,
+use Hermes Python with the same `HERMES_HOME` as the enabled plugin. Use the initial
+CLI session ID (compression-stable conversation ID).
 
 ```sh
 python acceptance.py --start CONVERSATION_ID checks.json
 python acceptance.py --report
 ```
 
-The sample checks expect two separate foreground terminal calls, `python --version`
-and `git --version`, with exactly the args in `checks.json`. Start does not execute
-them. Ask Hermes to perform the checks, then run the report again. Exit 0 means all
-configured checks matched, 1 means incomplete and 2 means invalid input or DB error.
-Report is read-only. Inspect missing evidence rather than repeating side effects.
+The sample expects separate `python --version` and `git --version` foreground terminal
+calls with exactly the arguments in `checks.json`. Ask Hermes to perform them; start
+does not execute checks. Report exits 0 for coverage, 1 incomplete, 2 invalid input or
+DB error. No claims inferred from prose. Default shadow mode never requests a retry.
 
-Use only independent, **read-only** checks. Map each unique requirement ID to an
-exact tool name and argument object, top-level JSON result field and expected scalar.
-Terminal checks must expect integer exit_code 0. For another tool, for example, check
-`valid` equals `true` on a dedicated geometry inspection, not `success` on an export.
-Check calls are trusted not to mutate anything. Any other observed tool (including
-unrecognized reads) conservatively invalidates prior checks. Parallel edits invalidate
-overlapping results. An incomplete or ambiguous call prevents full coverage. A new
-independent observation may replace a failed check; prose alone cannot.
+Map simple IDs to distinct **read-only** checks. Match exact arguments and a typed
+top-level result field. Terminal checks require foreground integer exit code 0.
+Prefer a separate geometry inspection to the success of an export. Never use a
+mutating command as a check. Optional `workspace` scopes invalidation, not execution:
 
-One frozen checklist per profile at `HERMES_HOME/evolution-live-v1.db`. Stop the
-tracked session before archiving that file outside the profile to deactivate or reset.
-The SQLite file stores simple requirement names, result field names, fingerprints,
-ordering and states, not raw commands or outputs. Fingerprints are not encryption.
-Protect both the DB and rules file. No automatic expiry. Don't use secrets in either.
+```json
+{"tests":{"tool":"terminal","args":{"command":"python -m unittest","workdir":"C:/work/cad"},"field":"exit_code","equals":0,"workspace":"C:/work/cad"}}
+```
 
-This is a best-effort observer, not enforcement: lost hooks, external changes, missing
-conversation IDs, delegated work, tool wrappers and database errors can leave stale
-or incomplete results. Use direct calls on a Hermes version supplying stable IDs.
-No semantic proof, correction turns, automatic replay or cross-session attribution.
+`read_file`, `search_files`, `web_search` and `web_extract` preserve checks. Direct
+`write_file` and `patch` with absolute local paths invalidate containing workspaces
+and unscoped checks at both boundaries. Use canonical paths without symlinks, aliases
+or shared dependencies: matching is lexical. Unknown tools and relative paths invalidate
+all. Interrupted, ambiguous or background calls may hold a checklist open.
+
+### Optional interventions
+
+Choose at start, independently or together, instead of the previous start command:
+
+```sh
+python acceptance.py --start CONVERSATION_ID checks.json --assist --protect once.json
+```
+
+- `--assist`: `transform_llm_output` appends a gap notice to incomplete final text.
+  Use for human-facing text only, not structured responses. `pre_verify` may request
+  **one additional model pass per checklist** on eligible edit turns, for assessment
+  only. `pre_tool_call` rejects non-read calls during that continuation. This does not
+  suppress streamed text. Requirement names may appear in chat and the model prompt.
+- `--protect`: use a list like `[{"tool":"publish","args":{"id":1}}]`. Reserve each
+  exact tool/args fingerprint before its first attempt. Identical later attempts are
+  blocked even after failure. Inspect the target before retiring a plan. This cannot
+  prevent alternate arguments, wrappers or another conversation from resubmitting.
+  Use service-side idempotency for consequential operations.
+
+`on_tool_start` and `post_tool_call` correlate events. `post_compaction` follows
+session rotation. One immutable checklist per profile at `HERMES_HOME/evolution-live-v2.db`.
+Stop the session before archiving this file outside the profile to deactivate/reset.
+SQLite stores names, result field names, states and fingerprints, not raw commands
+or outputs. Hashes are not encryption. Protect both files; no automatic expiry.
+
+Best effort, not a security boundary. Use direct tools in a single conversation on
+Hermes with stable IDs. External edits, lost hooks, tool rewrites, competing transforms,
+shared delegate IDs or database errors may cause stale results or bypass guards.
 
 ## Experiment protocol
 

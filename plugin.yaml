@@ -7,5 +7,9 @@ description: Compare paired skill trials and optionally track live tool checks i
 provides_tools:
   - evolution_compare
 provides_hooks:
+  - post_compaction
+  - pre_tool_call
+  - pre_verify
+  - transform_llm_output
   - on_tool_start
   - post_tool_call
