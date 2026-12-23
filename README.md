@@ -25,6 +25,43 @@ hermes plugins install nanan00/hermes-evolution --ref FULL_COMMIT_SHA --enable
 
 Replace FULL_COMMIT_SHA with the reviewed release commit. Restart the session. Ask Hermes to call `evolution_compare` with the exact contents of `example.json` as the `experiment` string. The registered tool only accepts pregraded JSON. Use `hermes plugins remove hermes-evolution` to uninstall. Nothing gets installed by running the CLI.
 
+## Cross-check individual requirements (optional, v1.1)
+
+A runner may report a successful export without a recorded reimport check. Make each
+acceptance requirement its own case, including the reimport. Freeze the case list and
+holdout outside the skill editor. Have an independent grader retain a uniquely named
+observation for **each** revision, repeat and case, including failures. Submit its
+records alongside the runner's P/F matrix; don't generate them from the matrix.
+
+```sh
+python evolution.py --compare example.json --evidence evidence.json
+```
+
+The two bundled files are synthetic fixtures. In Hermes, pass both files' contents as
+JSON strings (`experiment` and `evidence`) to `evolution_compare`. The grader document
+has the same `skill`, `suite`, `environment`, ordered `cases` and `holdout` membership,
+plus `observations`, an object keyed by unique opaque IDs. One entry looks like:
+
+```json
+{"obs-3-2-held": ["composed-v1", 2, "held", "P"]}
+```
+
+Fields: revision ID, one-based repeat, case ID, settled grade (`P` or `F`). Use a
+fresh suite ID for each independent batch. The example returns `observations_checked: 24`
+and `review`. Remove the entry above: the result is `invalid` (CLI exit 2), naming
+the missing requirement. Duplicate coverage, extras, unresolved grades and conflicting
+results also invalidate the comparison. Inspect the original records and correct the
+report, not the underlying operation. Do not rerun a side effect to fill a gap.
+
+This checks **consistency and coverage**, not provenance, file existence or semantic
+correctness. It cannot detect invented matching records. Keep raw artifacts outside
+chat; IDs are visible in inputs and may appear in errors. Require `observations_checked`
+in downstream policy if evidence is mandatory: omitting `evidence` keeps legacy behavior.
+`--expected` and `--evidence` are alternative modes. Checked reports hash the full
+observation mapping, store only its count and the combined fingerprint alongside the
+usual summary, and group separately in history. This opt-in check does not intercept
+Hermes turns. Inspired by [NOCA's assessment design](https://github.com/NVIDIA/NOCA/blob/1bcba6019da8d70424b801c494d4e33d4993fc68/agent/docs/architecture.md#L158-L175).
+
 ## Experiment protocol
 
 - Before editing, freeze a test suite, case order, grader and paired seeds. Keep a disjoint holdout secret from the editors. Give each distinct skill revision a stable ID, preferably its content digest. Use the same model, decoding parameters, tools, budget and environment for all arms.
