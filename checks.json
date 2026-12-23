@@ -1,0 +1,18 @@
+{
+  "python": {
+    "tool": "terminal",
+    "args": {
+      "command": "python --version"
+    },
+    "field": "exit_code",
+    "equals": 0
+  },
+  "git": {
+    "tool": "terminal",
+    "args": {
+      "command": "git --version"
+    },
+    "field": "exit_code",
+    "equals": 0
+  }
+}

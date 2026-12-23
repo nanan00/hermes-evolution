@@ -2,7 +2,7 @@
 
 Compare the baseline, general edit, domain edit and final composition of a skill **before human review**. A higher score can conceal a lost behavior. This tool names every lost pass and every reliable improvement that disappeared when the edits were combined.
 
-A standalone Python 3.10+ CLI and an optional Hermes plugin, MIT licensed. No API key, model calls, hooks, filesystem access from the registered tool, or automatic writes to skills. Not affiliated with Google or Nous Research.
+A standalone Python 3.10+ CLI and an optional Hermes plugin, MIT licensed. No API key, model calls, filesystem access from the registered tool, or automatic writes to skills. Not affiliated with Google or Nous Research.
 
 ## Try it offline
 
@@ -61,6 +61,49 @@ in downstream policy if evidence is mandatory: omitting `evidence` keeps legacy 
 observation mapping, store only its count and the combined fingerprint alongside the
 usual summary, and group separately in history. This opt-in check does not intercept
 Hermes turns. Inspired by [NOCA's assessment design](https://github.com/NVIDIA/NOCA/blob/1bcba6019da8d70424b801c494d4e33d4993fc68/agent/docs/architecture.md#L158-L175).
+
+## Live acceptance (experimental, v1.2)
+
+Separate from skill comparisons. Two observer hooks (`on_tool_start`, `post_tool_call`)
+receive tool inputs and results in process. With no live database they only check for
+its existence. They do not call models, run commands, change responses, block turns,
+or turn unverified observations into learning data. Use a dedicated test profile.
+
+From this checkout with the same Hermes Python environment and profile as the enabled
+plugin, choose a fresh conversation. Use its compression-stable `conversation_id`
+(the initial session ID for a normal CLI conversation, not a later rotated ID).
+Run the following **outside** the tracked conversation:
+
+```sh
+python acceptance.py --start CONVERSATION_ID checks.json
+python acceptance.py --report
+```
+
+The sample checks expect two separate foreground terminal calls, `python --version`
+and `git --version`, with exactly the args in `checks.json`. Start does not execute
+them. Ask Hermes to perform the checks, then run the report again. Exit 0 means all
+configured checks matched, 1 means incomplete and 2 means invalid input or DB error.
+Report is read-only. Inspect missing evidence rather than repeating side effects.
+
+Use only independent, **read-only** checks. Map each unique requirement ID to an
+exact tool name and argument object, top-level JSON result field and expected scalar.
+Terminal checks must expect integer exit_code 0. For another tool, for example, check
+`valid` equals `true` on a dedicated geometry inspection, not `success` on an export.
+Check calls are trusted not to mutate anything. Any other observed tool (including
+unrecognized reads) conservatively invalidates prior checks. Parallel edits invalidate
+overlapping results. An incomplete or ambiguous call prevents full coverage. A new
+independent observation may replace a failed check; prose alone cannot.
+
+One frozen checklist per profile at `HERMES_HOME/evolution-live-v1.db`. Stop the
+tracked session before archiving that file outside the profile to deactivate or reset.
+The SQLite file stores simple requirement names, result field names, fingerprints,
+ordering and states, not raw commands or outputs. Fingerprints are not encryption.
+Protect both the DB and rules file. No automatic expiry. Don't use secrets in either.
+
+This is a best-effort observer, not enforcement: lost hooks, external changes, missing
+conversation IDs, delegated work, tool wrappers and database errors can leave stale
+or incomplete results. Use direct calls on a Hermes version supplying stable IDs.
+No semantic proof, correction turns, automatic replay or cross-session attribution.
 
 ## Experiment protocol
 
