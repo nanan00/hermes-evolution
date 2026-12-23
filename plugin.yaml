@@ -1,8 +1,15 @@
 name: hermes-evolution
 manifest_version: 2
-version: "1.1.0"
+version: "1.2.0"
 license: MIT
 homepage: https://github.com/nanan00/hermes-evolution
-description: Compare paired skill trials for dropped gains and regressions before human review.
+description: Compare paired skill trials and optionally track live tool checks in local SQLite.
 provides_tools:
   - evolution_compare
+provides_hooks:
+  - post_compaction
+  - pre_tool_call
+  - pre_verify
+  - transform_llm_output
+  - on_tool_start
+  - post_tool_call

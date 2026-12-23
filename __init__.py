@@ -49,4 +49,7 @@ def handle(args, **kwargs):
 
 
 def register(ctx):
+    from .acceptance import register_observers
+
+    register_observers(ctx)
     ctx.register_tool(name=NAME, toolset="hermes-evolution", schema=SCHEMA, handler=handle)
